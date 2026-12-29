@@ -1,0 +1,37 @@
+name: Compilar APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir el proyecto
+        run: unzip -q -o ./*.zip -d proyecto
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Recuperar la firma de pruebas
+        uses: actions/cache@v4
+        with:
+          path: proyecto/debug.keystore
+          key: jarvis-debug-keystore
+      - name: Crear la firma si no existe
+        working-directory: proyecto
+        run: |
+          [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
+      - name: Compilar
+        working-directory: proyecto
+        run: gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-hub-apk
+          path: proyecto/app/build/outputs/apk/debug/*.apk
