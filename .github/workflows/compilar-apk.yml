@@ -28,6 +28,9 @@ jobs:
           [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore \
             -storepass android -keypass android -alias androiddebugkey \
             -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
+      - name: Poner el token
+        working-directory: proyecto
+        run: sed -i 's/intent?.getStringExtra(DEBUG_TOKEN_EXTRA)/"${{ secrets.APPCHECK_TOKEN }}"/' app/src/main/java/com/example/hub/ai/AppCheckInit.kt
       - name: Compilar
         working-directory: proyecto
         run: gradle :app:assembleDebug --no-daemon
